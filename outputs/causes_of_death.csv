@@ -1,0 +1,15 @@
+group,cause,n,share,total
+Climbers,"Altitude, exhaustion or cold",154,0.19718309859154928,781
+Climbers,Avalanche or icefall collapse,213,0.2727272727272727,781
+Climbers,Disappeared,44,0.056338028169014086,781
+Climbers,Fall,281,0.35979513444302175,781
+Climbers,Illness (non-altitude),33,0.04225352112676056,781
+Climbers,Other or unknown,23,0.029449423815621,781
+Climbers,"Rockfall, icefall or crevasse",33,0.04225352112676056,781
+Hired staff,"Altitude, exhaustion or cold",28,0.09333333333333334,300
+Hired staff,Avalanche or icefall collapse,162,0.54,300
+Hired staff,Disappeared,3,0.01,300
+Hired staff,Fall,44,0.14666666666666667,300
+Hired staff,Illness (non-altitude),23,0.07666666666666666,300
+Hired staff,Other or unknown,20,0.06666666666666667,300
+Hired staff,"Rockfall, icefall or crevasse",20,0.06666666666666667,300

@@ -1,0 +1,29 @@
+decade,group,people,deaths,method,death_rate
+1950,Climbers,753,16,Naive: members table only,0.021248339973439574
+1950,Hired staff,200,9,Naive: members table only,0.045
+1960,Climbers,946,22,Naive: members table only,0.023255813953488372
+1960,Hired staff,215,10,Naive: members table only,0.046511627906976744
+1970,Climbers,3366,97,Naive: members table only,0.028817587641117054
+1970,Hired staff,343,58,Naive: members table only,0.16909620991253643
+1980,Climbers,9590,200,Naive: members table only,0.020855057351407715
+1980,Hired staff,781,47,Naive: members table only,0.06017925736235595
+1990,Climbers,12425,163,Naive: members table only,0.013118712273641852
+1990,Hired staff,1321,47,Naive: members table only,0.03557910673732021
+2000,Climbers,16809,138,Naive: members table only,0.008209887560235588
+2000,Hired staff,4518,55,Naive: members table only,0.01217352810978309
+2010,Climbers,16644,145,Naive: members table only,0.00871184811343427
+2010,Hired staff,8188,74,Naive: members table only,0.00903761602344895
+1950,Climbers,856,16,Corrected: full expedition headcounts,0.018691588785046728
+1950,Hired staff,752,9,Corrected: full expedition headcounts,0.011968085106382979
+1960,Climbers,989,22,Corrected: full expedition headcounts,0.022244691607684528
+1960,Hired staff,965,10,Corrected: full expedition headcounts,0.010362694300518135
+1970,Climbers,3506,97,Corrected: full expedition headcounts,0.02766685681688534
+1970,Hired staff,2184,58,Corrected: full expedition headcounts,0.026556776556776556
+1980,Climbers,10023,200,Corrected: full expedition headcounts,0.019954105557218396
+1980,Hired staff,3056,47,Corrected: full expedition headcounts,0.015379581151832461
+1990,Climbers,12512,163,Corrected: full expedition headcounts,0.013027493606138108
+1990,Hired staff,3985,47,Corrected: full expedition headcounts,0.011794228356336261
+2000,Climbers,16867,138,Corrected: full expedition headcounts,0.008181656489002194
+2000,Hired staff,7180,55,Corrected: full expedition headcounts,0.00766016713091922
+2010,Climbers,16679,145,Corrected: full expedition headcounts,0.008693566760597158
+2010,Hired staff,10236,74,Corrected: full expedition headcounts,0.007229386479093396

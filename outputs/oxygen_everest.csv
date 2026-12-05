@@ -1,0 +1,5 @@
+subset,oxygen,climbers,summits,deaths,success_rate,death_rate
+All climbers,With bottled oxygen,6499,4776,88,0.7348822895830128,0.01354054469918449
+All climbers,Without,5786,131,40,0.0226408572416177,0.0069132388524023505
+"Reached 8,000 m or higher",With bottled oxygen,6041,4776,82,0.7905975831815925,0.013573911604039066
+"Reached 8,000 m or higher",Without,459,131,13,0.28540305010893247,0.02832244008714597

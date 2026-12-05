@@ -1,0 +1,253 @@
+---
+title: "Who summits, who dies, and why"
+subtitle: "70 years of expeditions in the Nepal Himalaya, analysed in R"
+author: "Sushant Singh Thapa"
+date: last-modified
+date-format: "D MMMM YYYY"
+format:
+  html:
+    output-file: index.html
+    embed-resources: true
+    toc: true
+    toc-location: left
+    toc-title: "Contents"
+    code-fold: true
+    code-summary: "Show the code"
+    code-tools: true
+    theme: cosmo
+    fontsize: 1.02em
+    linestretch: 1.6
+    max-width: 1100px
+    fig-align: left
+    fig-column: body-outset-right
+    fig-dpi: 150
+    df-print: kable
+execute:
+  echo: true
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    dev: "png"
+    dev.args: { type: "cairo", bg: "white" }
+---
+
+```{r}
+#| label: setup
+#| code-summary: "Load the data and the analysis functions"
+for (f in list.files("R", pattern = "^0[2-5]_.*\\.R$", full.names = TRUE)) source(f)
+library(knitr)
+
+d  <- load_himalaya()
+md <- model_data(d)
+
+# Small formatting helpers for numbers quoted in the text
+p0 <- function(x) scales::percent(x, accuracy = 1)
+p1 <- function(x) scales::percent(x, accuracy = 0.1)
+num <- function(x) scales::comma(x)
+
+n_exp      <- nrow(d$expeditions)
+n_people   <- nrow(d$members)
+n_peaks    <- n_distinct(d$expeditions$peak_id)
+coverage   <- hired_staff_coverage(d)
+overall    <- overall_death_rates(d)
+ev         <- everest_trend(d)
+ox         <- oxygen_everest(d)
+risk       <- peak_risk(d)
+causes     <- death_causes(d)
+eval_all   <- evaluate_models(md)
+eval_no15  <- evaluate_models(md, drop_test_years = 2015)
+or_full    <- odds_ratios(md)
+or_no_ox   <- odds_ratios(md, FORMULAS[["+ climber and season"]])
+
+get_ev  <- function(per, col) ev[[col]][ev$period == per]
+get_ox  <- function(sub, o, col) ox[[col]][startsWith(ox$subset, sub) & ox$oxygen == o]
+get_or  <- function(tbl, lab) tbl$odds_ratio[tbl$label == lab]
+cause_share <- function(g, c) causes$share[causes$group == g & causes$cause == c]
+```
+
+## The question
+
+Nepal has eight of the world's fourteen 8,000 m peaks, and climbing them is a big part of the country's economy and its image abroad. The usual story is that the mountains are getting busier and Everest has become a queue. I wanted to check what the records actually say about three things:
+
+1. **Has climbing become safer, and easier?**
+2. **Who carries the risk:** paying climbers, or the Nepali staff they hire?
+3. **What actually predicts reaching the summit?**
+
+## The data
+
+The [Himalayan Database](https://www.himalayandatabase.com/) is the archive Elizabeth Hawley kept in Kathmandu from the 1960s until her death in 2018. She interviewed expedition leaders before and after nearly every climb. I use the cleaned extract published through TidyTuesday in September 2020. From 1950 onwards (the year Nepal opened to foreign climbers) it holds **`r num(n_exp)` expeditions** to **`r n_peaks` peaks** and **`r num(n_people)` individual records** of people on those expeditions, up to spring 2019.
+
+Two decisions shape every result below, so they are made once, in `R/02_prepare.R`:
+
+- **"Climbers" means paying members, not hired staff.** Hired staff (high-altitude workers, mostly Sherpa) are analysed separately, because the data records them differently. That turns out to matter a lot, see [The denominator trap].
+- **Rates are per person, not per expedition.** An expedition with 20 members where one summits is not a "success" in any sense that helps a climber decide.
+
+## Climbing became an industry
+
+```{r}
+#| label: fig-growth
+#| fig-cap: "Expeditions per year."
+#| fig-width: 9
+#| fig-height: 5
+fig_growth(d)
+```
+
+```{r}
+#| label: growth-numbers
+yearly <- expeditions_per_year(d) |> group_by(year) |> summarise(n = sum(n))
+everest_share <- d$expeditions |> filter(year >= 2010) |> summarise(mean(is_everest)) |> pull()
+```
+
+Fewer than 40 expeditions a year came to Nepal through the 1950s and 60s. By 2009 there were `r max(yearly$n)`. Everest gets the headlines but in the 2010s it was only `r p0(everest_share)` of expeditions. The two visible dips are real events: the Khumbu Icefall avalanche that ended the 2014 spring season on Everest, and the April 2015 earthquake. The 2019 bar is low only because the data stops after the spring season.
+
+## Everest got easier *and* safer
+
+```{r}
+#| label: fig-everest
+#| fig-cap: "Summit and death rates for Everest climbers, 5-year periods."
+#| fig-width: 9
+#| fig-height: 7
+fig_everest(d)
+```
+
+In 1985-89, `r p0(get_ev("1985-89", "success_rate"))` of Everest climbers reached the top. In 2015-19 it was `r p0(get_ev("2015-19", "success_rate"))`, even with the 2015 earthquake season, when almost nobody summited, counted in. Over the same span the death rate fell from `r p1(get_ev("1980-84", "death_rate"))` in 1980-84 to `r p1(get_ev("2015-19", "death_rate"))`.
+
+That combination is not obvious. More inexperienced people on a mountain could easily have meant more deaths. The likely reasons are the commercial guiding system that took off in the 1990s (fixed ropes along the standard routes, more hired staff per client, better weather forecasts) and bottled oxygen, which [comes up again below](#oxygen-is-the-biggest-single-factor).
+
+```{r}
+#| label: tbl-everest
+#| tbl-cap: "Everest climbers by period (hired staff excluded)."
+ev |>
+  filter(climbers >= 100) |>
+  transmute(Period = period, Climbers = num(climbers), Summits = num(summits), Deaths = deaths,
+            `Summit rate` = p0(success_rate), `Death rate` = p1(death_rate)) |>
+  kable(align = "lrrrrr")
+```
+
+## The denominator trap
+
+The easiest analysis to run, dividing deaths by people in the `members` table, says hired staff were far more likely to die than the climbers they worked for. In the 1970s it gives a hired-staff death rate of nearly 17%.
+
+That number is wrong, and the reason is in how the archive was built. The `members` table records **every death**, but in earlier decades it listed only **some** of the hired staff, apparently mostly those who went high or who died. The `expeditions` table has a separate, complete headcount of hired staff per expedition. Comparing the two:
+
+```{r}
+#| label: tbl-coverage
+#| tbl-cap: "How many hired staff the members table actually lists."
+coverage |>
+  transmute(Decade = paste0(decade, "s"),
+            `Hired staff (expedition headcount)` = num(hired_staff_headcount),
+            `Listed in members table` = num(hired_rows_in_members),
+            Coverage = p0(coverage)) |>
+  kable(align = "lrrr")
+```
+
+When most survivors are missing from the denominator but every death is in the numerator, the rate is inflated, by about six times in the 1970s. Using the full headcounts instead:
+
+```{r}
+#| label: fig-denominator
+#| fig-cap: "Death rates for climbers and hired staff, naive vs corrected."
+#| fig-width: 10
+#| fig-height: 5.6
+fig_denominator(d)
+```
+
+Counted properly, over 1950-2019 **`r p1(overall$hired_rate)` of hired staff died, against `r p1(overall$climber_rate)` of climbers**. That's `r num(overall$hired_deaths)` hired staff and `r num(overall$climber_deaths)` climbers.
+
+This does **not** mean the work is safe. A death rate per *expedition* hides exposure: a client goes through the Khumbu Icefall a handful of times on an Everest expedition, while the staff who fix the route and stock the high camps make many more carries through it. The data has no measure of time spent in danger, so it cannot give a risk per hour. What it does show is *how* people die:
+
+```{r}
+#| label: fig-causes
+#| fig-cap: "Causes of death, climbers vs hired staff."
+#| fig-width: 9
+#| fig-height: 5.4
+fig_causes(d)
+```
+
+`r p0(cause_share("Hired staff", "Avalanche or icefall collapse"))` of hired-staff deaths were avalanches or icefall collapses, against `r p0(cause_share("Climbers", "Avalanche or icefall collapse"))` for climbers. Climbers die more often in falls and from altitude and cold. That pattern fits the work: avalanches hit whoever is on the slope when they come down, and hired staff are on those slopes more often.
+
+## Oxygen is the biggest single factor
+
+```{r}
+#| label: fig-oxygen
+#| fig-cap: "Everest climbers 1990-2019, with and without bottled oxygen."
+#| fig-width: 10
+#| fig-height: 5.6
+fig_oxygen(d)
+```
+
+The raw comparison is misleading in both directions. Climbers usually start breathing bottled oxygen high on the mountain, so anyone who turned back early never "used oxygen". That makes oxygen users look more likely to summit, and also **more** likely to die (`r p1(get_ox("All", "With bottled oxygen", "death_rate"))` vs `r p1(get_ox("All", "Without", "death_rate"))`), simply because only they were high enough to die up there.
+
+Comparing only climbers who reached at least 8,000 m puts both groups in the same place. There, climbers without oxygen summited `r p0(get_ox("Reached", "Without", "success_rate"))` of the time against `r p0(get_ox("Reached", "With bottled oxygen", "success_rate"))`, and died at **twice the rate** (`r p1(get_ox("Reached", "Without", "death_rate"))` vs `r p1(get_ox("Reached", "With bottled oxygen", "death_rate"))`).
+
+One caution: the highest point reached is missing for `r p0(highpoint_missing_everest(d)$missing[!highpoint_missing_everest(d)$success])` of the Everest climbers who didn't summit, and those are dropped from this comparison. They are probably mostly people who turned back low, which would leave the comparison above intact, but I can't check that.
+
+## Everest isn't the deadliest mountain
+
+```{r}
+#| label: fig-peaks
+#| fig-cap: "Death rate by peak, peaks with at least 1,000 climbers."
+#| fig-width: 9
+#| fig-height: 6.4
+fig_peaks(d)
+```
+
+Everest has by far the most deaths in total, but that's because it has by far the most climbers. Per climber, **Annapurna I (`r p1(risk$estimate[risk$peak_name == "Annapurna I"])`)** is about three times as deadly as Everest (`r p1(risk$estimate[risk$peak_name == "Everest"])`), and Kangchenjunga and Dhaulagiri I are not far behind. Annapurna's standard routes are notoriously exposed to avalanches, and it has neither Everest's fixed-rope infrastructure nor its numbers. The 95% intervals are wide for the less-climbed peaks, so the order in the middle of the chart should not be over-read; the gap between the top three and Everest is clear.
+
+## What predicts reaching the summit?
+
+To pull these factors apart I fitted a logistic regression on the `r num(nrow(md))` climbers who attempted an 8,000 m peak between 1990 and 2019, adjusting for which peak they were on (code in `R/04_model.R`).
+
+```{r}
+#| label: fig-model
+#| fig-cap: "Odds ratios from the logistic regression."
+#| fig-width: 9
+#| fig-height: 5.4
+fig_model(md)
+```
+
+Read each dot as "how the odds of summiting change", with everything else in the model held fixed:
+
+- **Age:** every 10 years older cuts the odds by about `r p0(1 - get_or(or_no_ox, "10 years older"))`. A 60-year-old has roughly `r round(get_or(or_no_ox, "10 years older")^2, 2)` times the odds of a 40-year-old on the same peak in the same season.
+- **Season:** spring is the main season for a reason. Autumn odds are about `r p0(1 - get_or(or_no_ox, "Autumn (vs spring)"))` lower; winter and summer attempts are rare and far less successful.
+- **Sex:** without oxygen in the model, women and men summit at essentially the same rate (odds ratio `r round(get_or(or_no_ox, "Female (vs male)"), 2)`). With oxygen included the estimate drops to `r round(get_or(or_full, "Female (vs male)"), 2)`. I would not read much into that shift; it may reflect differences in who uses oxygen and when.
+- **Time:** the most interesting change. Without oxygen in the model, each 5 years brings `r round(get_or(or_no_ox, "5 years later"), 2)` times the odds of success. With oxygen included that drops to `r round(get_or(or_full, "5 years later"), 2)`. **Much of the improvement over time is explained by more climbers using oxygen.**
+
+### Does it predict anything?
+
+Explaining the past is easy; predicting is the real test. I trained each model on 1990-2014 and tested it on 2015-2019, which it never saw.
+
+```{r}
+#| label: tbl-eval
+#| tbl-cap: "Out-of-time performance, trained on 1990-2014, tested on 2015-2019. AUC: 0.5 is a coin flip, 1 is perfect. Brier score: lower is better."
+bind_rows(
+  eval_all |> mutate(Test = "2015-2019"),
+  eval_no15 |> mutate(Test = "2015-2019 without 2015")
+) |>
+  transmute(Model = model, Test, AUC = round(auc, 2), Brier = round(brier, 3), Accuracy = p0(accuracy)) |>
+  kable(align = "llrrr")
+```
+
+Three honest conclusions:
+
+1. **Who you are and when you go predicts summit success only weakly** (AUC around `r round(eval_no15$auc[eval_no15$model == "+ climber and season"], 2)`). Most of what decides a summit day, like weather, fitness, team and luck, isn't in the data.
+2. **The oxygen model looks impressive (AUC `r round(eval_all$auc[eval_all$model == "+ bottled oxygen"], 2)`), but it partly cheats.** Whether someone "used oxygen" is recorded after the fact and partly *depends on* getting high on the mountain. A fair version would use whether an expedition *planned* to use oxygen, which this extract doesn't have.
+3. **2015 breaks every model.** The earthquake ended the spring season, so only `r p1(mean(md$success[md$year == 2015 & md$season == "Spring"]))` of spring 2015 climbers on 8,000 m peaks summited. No climber-level model could see that coming, which is why the table shows results with and without it.
+
+## Limitations
+
+- **Records, not measurements.** Everything here comes from interviews with expedition leaders. Summit claims were checked as carefully as Hawley could, but some are disputed, and the data on hired staff is thinner than on clients.
+- **Survivorship in the highest point reached.** Missing high points are concentrated among climbers who didn't summit, which limits the oxygen comparison.
+- **No exposure data.** Without the number of trips through dangerous sections, death rates per person can't be turned into risk per hour, which matters most for hired staff.
+- **Ends after spring 2019.** The pandemic closures and the record seasons since are not in this extract. A newer TidyTuesday release (2025) covers more recent seasons and would make a good extension.
+- **Associations, not causes.** The regression adjusts for what it can, but people who choose oxygen, a spring climb or a particular peak differ in ways the data doesn't record.
+
+## Reproduce this
+
+```bash
+Rscript R/00_install_packages.R   # once
+Rscript run_all.R                 # figures/ and outputs/
+quarto render analysis.qmd        # this report, into docs/index.html
+```
+
+Data: The Himalayan Database, via [TidyTuesday 2020-09-22](https://github.com/rfordatascience/tidytuesday/tree/master/data/2020/2020-09-22), cleaned by Alex Cookson. Analysis code is MIT licensed.
