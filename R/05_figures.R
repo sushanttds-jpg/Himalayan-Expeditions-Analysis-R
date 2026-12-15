@@ -363,3 +363,29 @@ fig_age_bands <- function(d) {
     ) +
     theme_himalaya()
 }
+
+# --- 9. Women among climbers -------------------------------------------------------
+
+fig_women <- function(d) {
+  w <- women_share_by_decade(d) |> mutate(label = paste0(decade, "s"))
+  first <- w[1, ]
+  last <- w[nrow(w), ]
+
+  ggplot(w, aes(decade, women_share)) +
+    geom_ribbon(aes(ymin = lower, ymax = upper), fill = COL[["blue"]], alpha = 0.14) +
+    geom_line(colour = COL[["blue"]], linewidth = 0.9) +
+    geom_point(colour = COL[["blue"]], size = 2.4) +
+    geom_text(data = rbind(first, last), aes(label = pct(women_share)), family = FONT, size = 3.4,
+              vjust = -1.3, colour = COL[["ink"]]) +
+    scale_x_continuous(breaks = w$decade, labels = w$label) +
+    scale_y_continuous(labels = percent_format(accuracy = 1), expand = expansion(mult = c(0, 0.04))) +
+    coord_cartesian(ylim = c(0, 0.2)) +
+    labs(
+      title = paste0("Women were ", pct(first$women_share), " of climbers in the ", first$decade,
+                     "s and ", pct(last$women_share), " in the ", last$decade, "s"),
+      subtitle = "Share of climbers (excluding hired staff) who are women, by decade, all peaks. Shaded band is a 95% interval.",
+      x = NULL, y = NULL, caption = SOURCE_NOTE
+    ) +
+    theme_himalaya()
+}
+
