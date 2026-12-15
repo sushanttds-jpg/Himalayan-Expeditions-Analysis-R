@@ -55,11 +55,13 @@ ev         <- everest_trend(d)
 ox         <- oxygen_everest(d)
 risk       <- peak_risk(d)
 causes     <- death_causes(d)
+ages       <- summit_by_age_band(d)
 eval_all   <- evaluate_models(md)
 eval_no15  <- evaluate_models(md, drop_test_years = 2015)
 or_full    <- odds_ratios(md)
 or_no_ox   <- odds_ratios(md, FORMULAS[["+ climber and season"]])
 
+get_age <- function(b, col) ages[[col]][ages$age_band == b]
 get_ev  <- function(per, col) ev[[col]][ev$period == per]
 get_ox  <- function(sub, o, col) ox[[col]][startsWith(ox$subset, sub) & ox$oxygen == o]
 get_or  <- function(tbl, lab) tbl$odds_ratio[tbl$label == lab]
@@ -193,6 +195,20 @@ fig_peaks(d)
 ```
 
 Everest has by far the most deaths in total, but that's because it has by far the most climbers. Per climber, **Annapurna I (`r p1(risk$estimate[risk$peak_name == "Annapurna I"])`)** is about three times as deadly as Everest (`r p1(risk$estimate[risk$peak_name == "Everest"])`), and Kangchenjunga and Dhaulagiri I are not far behind. Annapurna's standard routes are notoriously exposed to avalanches, and it has neither Everest's fixed-rope infrastructure nor its numbers. The 95% intervals are wide for the less-climbed peaks, so the order in the middle of the chart should not be over-read; the gap between the top three and Everest is clear.
+
+## Age matters, but only after 50
+
+```{r}
+#| label: fig-age
+#| fig-cap: "Summit rate by age, climbers on 8,000 m peaks 1990-2019."
+#| fig-width: 9
+#| fig-height: 5.4
+fig_age_bands(d)
+```
+
+Between 20 and 49 the summit rate barely moves (`r p0(get_age("20-29", "summit_rate"))`, `r p0(get_age("30-39", "summit_rate"))` and `r p0(get_age("40-49", "summit_rate"))`). After that it drops: `r p0(get_age("50-59", "summit_rate"))` for climbers in their fifties and `r p0(get_age("60+", "summit_rate"))` for those over 60, who are also the group with the highest death rate (`r p1(get_age("60+", "death_rate"))`, against `r p1(get_age("30-39", "death_rate"))` in their thirties). The teenagers' high rate (`r p0(get_age("14-19", "summit_rate"))`) rests on only `r get_age("14-19", "climbers")` climbers, and its interval is wide enough that I would not read anything into it.
+
+This is a plain comparison by age, not an adjusted one: older climbers may also pick different peaks or go in different seasons. The regression below separates age from those factors.
 
 ## What predicts reaching the summit?
 
