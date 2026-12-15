@@ -140,3 +140,25 @@ peak_risk <- function(d, min_climbers = 1000) {
     mutate(wilson_ci(deaths, climbers), success_rate = summits / climbers) |>
     arrange(desc(estimate))
 }
+
+# --- 7. Age: who summits ---------------------------------------------------------
+
+# Climbers (not hired staff) on 8,000 m peaks, 1990 onwards, the same group the
+# model in R/04_model.R uses. Age is missing for under 3% of climbers; those are dropped.
+summit_by_age_band <- function(d, since = 1990) {
+  d$members |>
+    filter(!hired, is_8000, year >= since, !is.na(age), age >= 14) |>
+    mutate(age_band = cut(
+      age,
+      breaks = c(13, 19, 29, 39, 49, 59, Inf),
+      labels = c("14-19", "20-29", "30-39", "40-49", "50-59", "60+")
+    )) |>
+    group_by(age_band) |>
+    summarise(climbers = n(), summits = sum(success), deaths = sum(died), .groups = "drop") |>
+    mutate(
+      wilson_ci(summits, climbers),   # adds estimate, lower, upper for the summit rate
+      death_rate = deaths / climbers
+    ) |>
+    rename(summit_rate = estimate)
+}
+
