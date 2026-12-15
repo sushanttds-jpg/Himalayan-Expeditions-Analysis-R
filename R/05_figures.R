@@ -331,3 +331,35 @@ fig_model <- function(md) {
       axis.text.y = element_text(colour = COL[["ink"]], size = rel(0.95))
     )
 }
+
+# --- 8. Age and summit rate --------------------------------------------------------
+
+fig_age_bands <- function(d) {
+  ag <- summit_by_age_band(d)
+  prime <- ag |> filter(age_band %in% c("20-29", "30-39", "40-49"))
+  oldest <- ag |> filter(age_band == "60+")
+  prime_rate <- sum(prime$summits) / sum(prime$climbers)
+
+  ggplot(ag, aes(age_band, summit_rate)) +
+    geom_hline(yintercept = prime_rate, colour = COL[["grey"]], linetype = "dashed") +
+    geom_linerange(aes(ymin = lower, ymax = upper), colour = COL[["blue"]], linewidth = 1.1) +
+    geom_point(colour = COL[["blue"]], size = 3) +
+    geom_text(aes(label = pct(summit_rate)), family = FONT, size = 3.4, hjust = -0.4,
+              colour = COL[["ink"]]) +
+    geom_text(aes(y = 0, label = paste0("n = ", comma(climbers))), family = FONT, size = 3,
+              vjust = -0.6, colour = COL[["ink_2"]]) +
+    annotate("text", x = 6.45, y = prime_rate, label = "ages 20-49", family = FONT, size = 3,
+             vjust = -0.7, hjust = 1, colour = COL[["ink_2"]]) +
+    scale_y_continuous(labels = percent_format(accuracy = 1), expand = expansion(mult = c(0, 0.04))) +
+    coord_cartesian(ylim = c(0, 0.62)) +
+    labs(
+      title = paste0("Summit odds hold at about ", pct(prime_rate), " until 50, then fall to ",
+                     pct(oldest$summit_rate), " for climbers over 60"),
+      subtitle = paste0(
+        "Share of climbers who reached the summit of an 8,000 m peak, 1990-2019, by age. Bars are 95% intervals.\n",
+        "The 14-19 group is small (", ag$climbers[1], " climbers), hence the wide interval."
+      ),
+      x = "Age when climbing", y = NULL, caption = SOURCE_NOTE
+    ) +
+    theme_himalaya()
+}
