@@ -18,7 +18,9 @@ figures <- list(
   "04_causes_of_death.png" = list(fig_causes(d), 9, 5.4),
   "05_oxygen_everest.png" = list(fig_oxygen(d), 10, 5.6),
   "06_deadliest_peaks.png" = list(fig_peaks(d), 9, 6.4),
-  "07_model_odds_ratios.png" = list(fig_model(md), 9, 5.4)
+  "07_model_odds_ratios.png" = list(fig_model(md), 9, 5.4),
+  "08_age_and_summit_rate.png" = list(fig_age_bands(d), 9, 5.4),
+  "09_women_among_climbers.png" = list(fig_women(d), 9, 5.4)
 )
 for (name in names(figures)) {
   f <- figures[[name]]
@@ -33,6 +35,8 @@ tables <- list(
   causes_of_death = death_causes(d),
   oxygen_everest = oxygen_everest(d),
   peak_risk = peak_risk(d),
+  summit_by_age_band = summit_by_age_band(d),
+  women_share_by_decade = women_share_by_decade(d),
   model_evaluation = evaluate_models(md),
   model_odds_ratios_with_oxygen = odds_ratios(md),
   model_odds_ratios_without_oxygen = odds_ratios(md, FORMULAS[["+ climber and season"]])
