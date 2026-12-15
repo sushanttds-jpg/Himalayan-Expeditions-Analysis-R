@@ -162,3 +162,16 @@ summit_by_age_band <- function(d, since = 1990) {
     rename(summit_rate = estimate)
 }
 
+# --- 8. Women among climbers -------------------------------------------------------
+
+# Share of climbers (not hired staff) who are women, by decade. Two rows have no
+# recorded sex and are left out.
+women_share_by_decade <- function(d) {
+  d$members |>
+    filter(!hired, sex %in% c("F", "M")) |>
+    group_by(decade) |>
+    summarise(climbers = n(), women = sum(sex == "F"), .groups = "drop") |>
+    mutate(wilson_ci(women, climbers)) |>
+    rename(women_share = estimate)
+}
+
