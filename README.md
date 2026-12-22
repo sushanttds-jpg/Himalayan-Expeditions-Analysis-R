@@ -1,5 +1,7 @@
 # Who summits, who dies, and why
 
+[![CI](https://github.com/sushanttds-jpg/Himalayan-Expeditions-Analysis-R/actions/workflows/ci.yml/badge.svg)](https://github.com/sushanttds-jpg/Himalayan-Expeditions-Analysis-R/actions)
+
 **70 years of Himalayan expedition records, analysed in R.**
 
 Nepal has eight of the world's fourteen 8,000 m peaks. This project uses the Himalayan Database, Elizabeth Hawley's archive of nearly every expedition in the Nepal Himalaya, to answer three questions: has climbing become safer, who carries the risk, and what predicts reaching the summit.
